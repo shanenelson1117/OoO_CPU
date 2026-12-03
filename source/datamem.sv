@@ -7,7 +7,10 @@
 
 
 // How many bytes are in our memory?  Must be a power of two.
-`define DATA_MEM_SIZE	32768
+// Data memory covers the same range as instruction memory: DATA_MEM_BASE up to
+// DATA_MEM_BASE + DATA_MEM_SIZE, matching where riscv-tests are linked.
+`define DATA_MEM_SIZE	262144
+`define DATA_MEM_BASE	32'h8000_0000
 	
 module datamem (
 	input logic		[31:0]	address,
@@ -28,21 +31,22 @@ module datamem (
 		if (address !== 'x && (write_enable || read_enable)) begin // address or size could be all X's at startup, so ignore this case.
 			assert((address & (xfer_size - 1)) == 0);	// Makes sure address is aligned.
 			assert((xfer_size & (xfer_size-1)) == 0);	// Make sure size is a power of 2.
-			assert(address + xfer_size <= `DATA_MEM_SIZE);	// Make sure in bounds.
+			assert(address >= `DATA_MEM_BASE && address - `DATA_MEM_BASE + xfer_size <= `DATA_MEM_SIZE);	// Make sure in bounds.
 		end
 	end
 	
 	// The data storage itself.
 	logic [7:0] mem [`DATA_MEM_SIZE-1:0];
 	
-	// Compute a properly aligned address
-	logic [31:0] aligned_address;
+	// Compute a properly aligned offset into the memory array
+	logic [31:0] offset, aligned_address;
+	assign offset = address - `DATA_MEM_BASE;
 	always_comb begin
 		case (xfer_size)
-		1: aligned_address = address;
-		2: aligned_address = {address[31:1], 1'b0};
-		4: aligned_address = {address[31:2], 2'b00};
-		default: aligned_address = {address[31:2], 2'b00}; // Bad addresses forced to double-word aligned.
+		1: aligned_address = offset;
+		2: aligned_address = {offset[31:1], 1'b0};
+		4: aligned_address = {offset[31:2], 2'b00};
+		default: aligned_address = {offset[31:2], 2'b00}; // Bad addresses forced to double-word aligned.
 		endcase
 	end
 	
@@ -56,10 +60,22 @@ module datamem (
 	end
 	
 	// Handle the writes.
+`ifdef VERILATOR
+	// Testbench backdoor: the C++ ELF loader writes whole words (word index
+	// relative to DATA_MEM_BASE) before reset is released.
+	logic [31:0] mem_wr_addr;
+	logic [31:0] mem_wr_data;
+	logic        mem_wr_en;
+`endif
 	integer j;
 	always_ff @(posedge clk) begin
 		if (write_enable)
 			for(j=0; j<xfer_size; j++)
-				mem[aligned_address + j] <= write_data[8*j+7 -: 8]; 
+				mem[aligned_address + j] <= write_data[8*j+7 -: 8];
+`ifdef VERILATOR
+		if (mem_wr_en)
+			for(j=0; j<4; j++)
+				mem[{mem_wr_addr[29:0], 2'b00} + j] <= mem_wr_data[8*j+7 -: 8];
+`endif
 	end
 endmodule

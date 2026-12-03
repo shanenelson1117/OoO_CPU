@@ -149,12 +149,16 @@ module core (
                 );
 
     // If using verilator we need to manually expose these to fill
-    // instruction memory with binary
+    // instruction and data memory with the program image
     `ifdef VERILATOR
         always_comb begin
             fetch_stage.program_counter.inst.mem_wr_addr = mem_wr_addr;
             fetch_stage.program_counter.inst.mem_wr_data = mem_wr_data;
             fetch_stage.program_counter.inst.mem_wr_en   = mem_wr_en;
+            // Data memory gets the same image, so loads see the ELF's data
+            data_memory.the_mem.mem_wr_addr = mem_wr_addr;
+            data_memory.the_mem.mem_wr_data = mem_wr_data;
+            data_memory.the_mem.mem_wr_en   = mem_wr_en;
         end
     `endif
     
