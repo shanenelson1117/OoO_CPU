@@ -62,7 +62,9 @@ module jalrq #(parameter DEPTH = 4) (
     assign full        = ((wptr + 1) % DEPTH) == rptr;
     assign empty       = (wptr == rptr);
     assign head_ready  = ~empty & (jalrq_data[rptr].Q_address == 4'b0000) & jalrq_data[rptr].valid;
-    assign jalr_actual_address = jalrq_data[rptr].jalr_actual_address + jalrq_data[rptr].imm;
+    // JALR target = (rs1 + sign-extended imm) with bit 0 cleared
+    assign jalr_actual_address = (jalrq_data[rptr].jalr_actual_address
+                                  + {{20{jalrq_data[rptr].imm[11]}}, jalrq_data[rptr].imm}) & ~32'd1;
     assign jalr_taken_address = jalrq_data[rptr].jalr_taken_address;
 
 endmodule
