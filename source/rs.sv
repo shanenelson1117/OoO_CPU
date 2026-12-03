@@ -3,20 +3,17 @@
 // File: Reservation Stations
 // Stage: Issue -> Execute
 
-`include "structs.sv"
+`include "structs.svh"
 
 module rs_module (
     input logic clk, reset, mispredicted, stall,
     input logic [2:0] rs_dest,
-    input logic valid_packet,
     input rs_data_t d,
     input CDB_packet_t CDB_in,
     input logic [3:0] consumed_bus,
     output logic [3:0] busy_bus,
     output rs_out_t rs0_data, rs1_data, rs2_data, rs3_data
 );
-    import structs_pkg::*;
-    
     logic wr_en0, wr_en1, wr_en2, wr_en3;
 
     // Instantiate reservation stations
@@ -28,10 +25,10 @@ module rs_module (
             consumed_bus[2]), .busy(busy_bus[2]), .out(rs2_data));
     rs rs3 (.CDB_in, .d, .wr_en(wr_en3), .clk, .reset(mispredicted | reset |
             consumed_bus[3]),.busy(busy_bus[3]), .out(rs3_data));
-    assign wr_en0 = (rs_dest == 3'b000) & ~stall & valid_packet;
-    assign wr_en1 = (rs_dest == 3'b001) & ~stall & valid_packet;
-    assign wr_en2 = (rs_dest == 3'b010) & ~stall & valid_packet;
-    assign wr_en3 = (rs_dest == 3'b011) & ~stall & valid_packet;
+    assign wr_en0 = (rs_dest == 3'b000) & ~stall;
+    assign wr_en1 = (rs_dest == 3'b001) & ~stall;
+    assign wr_en2 = (rs_dest == 3'b010) & ~stall;
+    assign wr_en3 = (rs_dest == 3'b011) & ~stall;
 
 endmodule
 
@@ -43,8 +40,7 @@ module rs (
     output logic busy, // ready for FU, in progress
 
     output rs_out_t out
-);  
-    import structs_pkg::*;
+);
     rs_data_t q_reg;
 
     // register rs data
@@ -56,7 +52,7 @@ module rs (
             q_reg.V_k <= 32'b0;
             q_reg.load <= 0;
             q_reg.ROB_entry <= 4'b0;
-            q_reg.ALU_op <= '0;
+            q_reg.ALU_op <= NOP;
             q_reg.branch_type <= NB;
             q_reg.busy <= 1'b0;
         end

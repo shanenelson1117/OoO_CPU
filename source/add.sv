@@ -3,7 +3,7 @@
 // File: Add/Sub functional unit
 // Stage: Execute
 
-`include "structs.sv"
+`include "structs.svh"
 
 module add (  // adder FSM
     input logic clk, reset, valid_in, yumi_in, load,
@@ -14,8 +14,6 @@ module add (  // adder FSM
     output logic valid_out, ready,
     output CDB_packet_t out
 );
-		import structs_pkg::*;
-
     logic [31:0] s, result;
     logic zero, negative, overflow, ALUop1, carry;
     logic b_inter, b_taken;
@@ -67,10 +65,6 @@ module add (  // adder FSM
 		else if (ALUop == SLTU) begin
 			result = (~carry) ? 32'd1 : 32'b0;
 		end
-		// CSR Clear
-		else if (ALUop == CLEAR) begin
-			result = ~rs1 & rs2;
-		end
 		// XOR
 		else if (ALUop == XOR) begin
 			result = rs1 ^ rs2;
@@ -95,10 +89,10 @@ module add (  // adder FSM
 endmodule
 
 module adder_32bit ( // full adder
-	input wire [31:0] rs1, rs2,
-	input wire ALUop1,
-	output wire [31:0] s,
-	output wire zero, overflow, negative, carry
+	input logic [31:0] rs1, rs2,
+	input logic ALUop1,
+	output logic [31:0] s,
+	output logic zero, overflow, negative, carry
 	);
 	
 	logic [32:0] c_bus;
@@ -125,10 +119,10 @@ module adder_32bit ( // full adder
 endmodule 
 
 module full_add (sum, c_out, a, b, c_in); // full adder
-	input wire a, b, c_in;
-	output wire c_out, sum;
+	input logic a, b, c_in;
+	output logic c_out, sum;
 	
-	wire i1, i2, i3;
+	logic i1, i2, i3;
 	
 	half_add add1 (i1, i2, a, b);
 	half_add add2 (sum, i3, c_in, i1);
@@ -138,8 +132,8 @@ module full_add (sum, c_out, a, b, c_in); // full adder
 endmodule
 
 module half_add (sum, c_out, a, b); // half adder
-	input wire a, b;
-	output wire sum, c_out;
+	input logic a, b;
+	output logic sum, c_out;
 	
 	xor sum_calc (sum, a, b);
 	and carry_calc (c_out, a, b);
@@ -147,12 +141,12 @@ module half_add (sum, c_out, a, b); // half adder
 endmodule 
 
 module zero_detect (
-	input wire [31:0] bus,
-	output wire zero
+	input logic [31:0] bus,
+	output logic zero
 	);
 	
 	logic [15:0] inner_or;
-	wire or1, or2, or3, or4, or_final;
+	logic or1, or2, or3, or4, or_final;
 	
 	genvar i;
 	

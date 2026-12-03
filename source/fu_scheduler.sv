@@ -3,7 +3,7 @@
 // File: Functional Unit Scheduler
 // Stage: Execute
 
-`include "structs.sv"
+`include "structs.svh"
 
 module fu_scheduler (
     input rs_out_t rs0_data, rs1_data, rs2_data, rs3_data,
@@ -16,7 +16,7 @@ module fu_scheduler (
     output logic [3:0] consumed_bus, 
     output logic [4:0] valid_in_bus // both 1 hot
 );  
-    import structs_pkg::*;
+
 
     always_comb begin
         fu_bus          = '0;

@@ -1,5 +1,5 @@
 
-`include "structs.sv"
+`include "structs.svh"
 // if the ROB head is a store, and the lsq head is ready, then write to dmem
 // and flush ROB head
 // if the lsq head is a load, then read from dmem and send the packet to the 
@@ -18,9 +18,10 @@ module lsq #(parameter DEPTH = 4) (
     output logic             head_load, empty, 
     output lsq_packet_t      dout          // combinational output
 );
-    import structs_pkg::*;
-    
+
     logic [1:0] wptr, rptr;
+
+
     lsq_packet_t lsq_data [DEPTH];
 
     // Write logic

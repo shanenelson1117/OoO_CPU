@@ -3,7 +3,7 @@
 // File: Shift Functional Unit
 // Stage: Execute
 
-`include "structs.sv"
+`include "structs.svh"
 
 module shift (
   input logic [31:0] A, B,      // register operands
@@ -12,8 +12,6 @@ module shift (
   output logic valid_out, ready,     // output is valid, FU ready for input, 
   output CDB_packet_t out
 );
-  import structs_pkg::*;
-
   logic [31:0] shifted, shifter;
   logic [31:0] result, output_inter;
   logic loadregs, shiftregs;

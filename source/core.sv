@@ -2,7 +2,7 @@
 // Project: OoO CPU
 // File: Top Level
 
-`include "source/structs.sv"
+`include "source/structs.svh"
 
 module core (
     `ifdef VERILATOR
@@ -14,20 +14,10 @@ module core (
         output logic [4:0] rd_out,
         output logic [31:0] head_pc,
         output logic [31:0] WriteData_out,
-        output logic [31:0] ins_out,
-        output logic [31:0] csr_WriteData_out,
-        output logic [31:0] mem_addr_out,
-        output logic csr_write_out,
-        output logic [CSR_BITS:0] csr_write_select_out,
-        output logic [1:0] priv_out,
-        output logic load_out,
-        output logic store_out,
     `endif
     input clk, reset
 );
-    
-    import structs_pkg::*;
-
+ 
     //-------------------------------------- 
     // All signals passed between modules
     //--------------------------------------
@@ -138,44 +128,6 @@ module core (
     logic [31:0] rs1rob_data, rs2rob_data;
     logic rs1rob_ready, rs2rob_ready;
 
-    // Logic needed to facilitate csrs
-    // Are we commiting an instruction that encountered an instruction
-    logic exception;
-    // What is the cause of said instruction
-    logic [7:0] mcause;
-    // Which CSR is commiting instruction writing
-    logic [CSR_BITS:0] commit_csr_write_select;
-    // Where are we returning to if we are commiting an exception
-    logic [31:0] mepc_WriteData /* verilator public_flat */;
-    // What data is being written to the csrs
-    logic [31:0] csr_WriteData /* verilator public_flat */;
-    // Read csr data
-    logic [31:0] csr_ReadData /* verilator public_flat */;
-    // Are we commiting an ecall, ebreak, mret
-    logic [1:0] special /* verilator public_flat */;
-    // Is commiting instruction writing csrs
-    logic commit_csr_valid_write;
-    // is issuing instruction writing csrs
-    logic issue_csr_valid_write;
-    // Are we attempting to write csrs from user mode
-    logic illegal_access_e;
-    // Should rs packet be loaded into rs
-    logic valid_packet;
-    // Current privilege level
-    logic [1:0] curr_priv;
-    // Do we need to set pc to mtvec
-    logic mret;
-    // Where do we jump to on exception
-    logic [31:0] mtvec_ReadData /* verilator public_flat */;
-    // Where do we set pc to on mret
-    logic [31:0] mepc_ReadData /* verilator public_flat */;
-    // Must we stall because csr is being written
-    logic csr_busy;
-    logic issue_csr_op;
-    logic [CSR_BITS:0] csr_read_select;
-    logic [3:0] Q_csr;
-    pipe_in_t hold_out;
-
 
     //--------------------------------------
     // Fetch Stage                         
@@ -193,11 +145,7 @@ module core (
                     .committed_pc,
                     .pipe_in,
                     .stall(pc_pipe_stall),
-                    .mispredicted,
-                    .mret,
-                    .exception,
-                    .mtvec_ReadData,
-                    .mepc_ReadData
+                    .mispredicted
                 );
 
     // If using verilator we need to manually expose these to fill
@@ -214,7 +162,7 @@ module core (
     pipeline_reg fetch_issue_reg (
                     .clk(clk),
                     .d(pipe_in),
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .q(pipe_out),
                     .stall(pc_pipe_stall)
                 );
@@ -239,89 +187,40 @@ module core (
     // Issue Stage
     //--------------------------------------
 
-    assign stall = (busy_bus == 4'b1111) | rob_full | lsq_full | jalrq_full;
-
-    hold ins_hold (
-                    .clk,
-                    .reset(reset | mispredicted | exception | mret),
-                    .pipe_out,
-                    .stall,
-                    .hold_out,
-                    .pc_pipe_stall,
-                    .rs1,
-                    .rs2,
-                    .issue_csr_op,
-                    .csr_read_select
-    );
     
     // Sends packets to reorder buffer, reservation stations, and load-store queue
     issue res_sched (
-                    .hold_out,
+                    .pipe_out(pipe_out),
                     .busy_bus(busy_bus),
+                    .lsq_full(lsq_full),
                     .lsq_input(lsq_input),
+                    .rob_full(rob_full),
                     .rs1reg_busy(rs1reg_busy),
                     .rs2reg_busy(rs2reg_busy),
                     .new_CDB(CDB_out),
                     .rs1_data(rs1reg_data),
                     .rs2_data(rs2reg_data),
-                    .issue_csr_valid_write,
                     .Q_j(Q_j),
                     .Q_k(Q_k),
-                    .Q_csr,
+                    .rs1(rs1),
+                    .rs2(rs2),
                     .issue_writes(issue_writes),
                     .rs_input(rs_input),
                     .new_packet(rob_input),
-                    .stall,
+                    .stall(stall),
                     .issue_dest(issue_dest),
                     .ROB_entry(ROB_entry),
                     .rs_dest(rs_dest),
                     .clk(clk),
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
+                    .pc_pipe_stall(pc_pipe_stall),
+                    .jalrq_full(jalrq_full),
                     .jalrq_input(jalrq_input),
                     .rs1rob_data(rs1rob_data),
                     .rs2rob_data(rs2rob_data),
                     .rs1rob_ready(rs1rob_ready),
-                    .rs2rob_ready(rs2rob_ready),
-                    .valid_packet,
-                    .csr_ReadData,
-                    .csr_reg_busy(csr_busy),
-                    .issue_csr_op
+                    .rs2rob_ready(rs2rob_ready)
                 );
-    
-    // Control & Status Registers
-    csr csrs (
-                    .csr_read_select,
-                    .csr_write_select(commit_csr_write_select),
-                    .valid_write(commit_csr_valid_write),
-                    .special,
-                    .mepc_WriteData,
-                    .clk,
-                    .reset,
-                    .csr_WriteData,
-                    .mcause,
-                    .exception,
-                    .csr_ReadData,
-                    .mepc_ReadData,
-                    .mtvec_ReadData,
-                    .curr_priv,
-                    .illegal_access_e,
-                    .mret
-    );
-
-    csr_regstat csr_register_status (
-                    .clk,
-                    .reset(reset | mispredicted | exception | mret),
-                    .csr_read_select,
-                    .issue_csr_valid_write,
-                    .commit_csr_valid_write,
-                    .commit_dest(commit_csr_write_select),
-                    .issue_dest(csr_read_select),
-                    .commit_ROB,
-                    .issue_ROB(ROB_entry),
-                    .stall,
-                    .Q_csr,
-                    .csr_reg_busy(csr_busy)
-    );
     
     // Register file
     regfile registers (
@@ -340,9 +239,8 @@ module core (
     regstat reg_status_register (
                     .rs1,
                     .rs2,
-                    .stall,
                     .clk(clk),
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .issue_writes,
                     .commit_dest(rd),
                     .rs1reg_busy,
@@ -359,7 +257,7 @@ module core (
     rs_module reservation_stations (
                     .stall,
                     .clk,
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .mispredicted,
                     .rs_dest,
                     .d(rs_input),
@@ -369,14 +267,13 @@ module core (
                     .rs0_data,
                     .rs1_data,
                     .rs2_data,
-                    .rs3_data,
-                    .valid_packet
+                    .rs3_data
                                     );
 
     // Keeps track of the ordering of loads and stores, removes ambiguous memory RAW hazards   
     lsq load_store_queue (
                     .clk,
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .wr_en,
                     .rd_en,
                     .CDB_in(CDB_out), 
@@ -398,7 +295,7 @@ module core (
     // queue of jalr instructions
     jalrq indirect_jump_queue (
                     .clk,
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .rd_en(rd_en_jalrq),
                     .CDB_in(CDB_out),
                     .din(jalrq_input),
@@ -430,15 +327,10 @@ module core (
                     .load
                             );
 
-    /*
-    NEED TO UPDATE ADDER FU TO COMPUTE CLEAR AND SET 
-    CSR OPERATIONS
-    */
-
     // Adder FU
     add adder_fu_0 (
                     .clk,
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .load(load[0]),
                     .valid_in(valid_in_bus[0]),
                     .yumi_in(yumi_bus[0]), 
@@ -455,7 +347,7 @@ module core (
     // Adder FU 
     add adder_fu_1 (
                     .clk,
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .valid_in(valid_in_bus[1]),
                     .load(load[1]),
                     .yumi_in(yumi_bus[1]),
@@ -472,7 +364,7 @@ module core (
     // Multiply FU (booth's algorithm) 
     multiply mult_fu (
                     .clk,
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .A(fu_bus[4]),
                     .B(fu_bus[5]),
                     .rs_rob_entry(ROB_entry_bus[2]), 
@@ -487,7 +379,7 @@ module core (
     // Divide FU (non-restoring division algorithm)
     divide div_fu (
                     .clk,
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .valid_in(valid_in_bus[3]),
                     .yumi_in(yumi_bus[3]), 
                     .rs_rob_entry(ROB_entry_bus[3]),
@@ -510,7 +402,7 @@ module core (
                     .rd_en,
                     .rd_en_rob,
                     .valid_out(valid_out_bus[4]),
-                    .reset(reset | mispredicted | exception | mret), 
+                    .reset(reset | mispredicted), 
                     .yummy_in(yumi_bus[4]),
                     .empty(lsq_empty)
                         );
@@ -522,7 +414,7 @@ module core (
                     .ALUop(ALU_op[4]),
                     .valid_in(valid_in_bus[4]),
                     .yumi_in(yumi_bus[5]),
-                    .reset(reset | mispredicted | exception | mret),
+                    .reset(reset | mispredicted),
                     .clk,
                     .valid_out(valid_out_bus[5]),
                     .ready(ready_bus[4]),
@@ -557,7 +449,7 @@ module core (
                     .new_entry(rob_input),
                     .CDB_in(CDB_out),
                     .clk,
-                    .reset(reset | mispredicted | exception | mret), 
+                    .reset(reset | mispredicted), 
                     .rd_en(rob_read_enable),
                     .empty,
                     .rs1rob_data,
@@ -566,14 +458,11 @@ module core (
                     .rs2rob_ready,
                     .Q_j,
                     .Q_k,
-                    .Q_csr,
-                    .issue_csr_op,
                     .head,
                     .head_ready(rob_head_ready),
                     .full(rob_full),
                     .ROB_head_store,
-                    .ROB_entry,
-                    .illegal_access_e
+                    .ROB_entry
                         );
 
 
@@ -597,15 +486,7 @@ module core (
                     .commit_imm_se,
                     .rd_en(rob_read_enable),
                     .jalrq_ready,
-                    .commit_ras_pointer,
-                    .curr_priv,
-                    .csr_valid_write(commit_csr_valid_write),
-                    .special,
-                    .mepc_WriteData,
-                    .csr_WriteData,
-                    .csr_write_select(commit_csr_write_select),
-                    .mcause,
-                    .exception
+                    .commit_ras_pointer
                         );
     
     `ifdef VERILATOR
@@ -615,14 +496,6 @@ module core (
             rd_out = rd;
             head_pc = head.pc;
             WriteData_out = WriteData;
-            ins_out = head.ins;
-            priv_out = curr_priv;
-            csr_WriteData_out = csr_WriteData;
-            csr_write_out = commit_csr_valid_write;
-            csr_write_select_out = commit_csr_write_select;
-            mem_addr_out = head.mem_addr;
-            store_out = head.itype == 2'b01;
-            load_out = head.itype == 2'b11;
         end
     `endif
 endmodule

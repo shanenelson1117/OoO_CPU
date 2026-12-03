@@ -3,7 +3,7 @@
 // File: Register File
 // Stage: Issue/Commit
 
-`include "structs.sv"
+`include "structs.svh"
 
 module regfile (
     input logic [4:0] rs1, rs2, // registers to read, from issue stage rs scheduler
@@ -12,9 +12,7 @@ module regfile (
     input clk, reset,
     input logic [31:0] WriteData,
     output logic [31:0] rs1_data, rs2_data
-);  
-    import structs_pkg::*;
-
+);
     logic [31:0] enable_bus;
     logic [31:0] RegData [31:0];
 
@@ -27,7 +25,7 @@ module regfile (
 
     generate
         for (i = 1; i < 32; i++) begin:registers
-            int_register reg_i (.clk, .reset, .enable(enable_bus[i]), .d(WriteData), .q(RegData[i]));
+            register reg_i (.clk, .reset, .enable(enable_bus[i]), .d(WriteData), .q(RegData[i]));
         end
     endgenerate
 
@@ -39,7 +37,7 @@ module regfile (
 
 endmodule
 
-module int_register (
+module register (
     input logic clk, reset, enable,
     input logic [31:0] d,
     output logic [31:0] q

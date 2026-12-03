@@ -3,7 +3,7 @@
 // File: JALR queue
 // Stage: Execute
 
-`include "structs.sv"
+`include "structs.svh"
 
 
 module jalrq #(parameter DEPTH = 4) (
@@ -17,8 +17,6 @@ module jalrq #(parameter DEPTH = 4) (
     output logic             head_ready,
     output logic [31:0]     jalr_actual_address, jalr_taken_address
 );
-
-    import structs_pkg::*;
 
     logic [1:0] wptr, rptr;
     logic empty, wr_en;

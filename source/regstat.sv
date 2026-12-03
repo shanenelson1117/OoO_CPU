@@ -13,7 +13,7 @@ should read register rs1 and/or rs2. Later have muxes and such that will correct
 into rs.
 */
 
-`include "structs.sv"
+`include "structs.svh"
 
 module regstat (
     input logic [4:0] rs1, rs2, // from instruction in issue stage
@@ -23,11 +23,9 @@ module regstat (
     input logic RegWrite, // are we actually writing to register
     input logic [4:0] commit_dest, issue_dest, // destination register of committing instruction
     input logic [3:0] commit_ROB, issue_ROB, // ROB number of committing instruction
-    input logic stall,
     output logic [3:0] Q_j, Q_k, // ROB numbers for unready instructions
     output logic rs1reg_busy, rs2reg_busy
 );
-    import structs_pkg::*;
 
     reg_stat_t reg_status_table [31:0]; // data
     reg_stat_t d; // new data
@@ -40,6 +38,9 @@ module regstat (
         d.busy = 1'b1;
     end
 
+    
+
+ 
     five_to_thirtytwo_decoder enable_decode (
         .sel(issue_dest),
         .enable(issue_writes),
@@ -58,7 +59,7 @@ module regstat (
     generate
         for (j = 1; j < 32; j++) begin:reg_stat_entries
             reg_status_entry stat_i (.clk, .reset(reset), .clear(reset_bus[j] & RegWrite),
-                .write_en(enable_bus[j]), .d(d), .q(reg_status_table[j]), .stall);
+                .write_en(enable_bus[j]), .d(d), .q(reg_status_table[j]));
         end
     endgenerate
 
@@ -80,7 +81,6 @@ module reg_status_entry (
     input logic clk, reset,
     input logic write_en,
     input logic clear,
-    input logic stall,
     input reg_stat_t d,
     output reg_stat_t q
 );
@@ -89,7 +89,7 @@ module reg_status_entry (
             q <= '{default: '0};
         else if (clear)
             q <= '{default: '0};
-        else if (write_en && !stall)
+        else if (write_en)
             q <= d;
         
     end

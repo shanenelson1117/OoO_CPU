@@ -12,7 +12,7 @@ queue_full = queue full signal from issue queue controller & ~mispredicted
 also mispredicted should be used as a ROB and Issue Queue flush signal
 */
 
-`include "structs.sv"
+`include "structs.svh"
 
 module new_pc (
     input logic [31:0] commit_pc, commit_imm_se,
@@ -24,8 +24,6 @@ module new_pc (
     output logic [31:0] pc_update
 );  
 
-    import structs_pkg::*;
-    
     logic [31:0] pipe_pc, instruction;
     logic pipe_taken, jump, branch;
     logic mis_taken;
