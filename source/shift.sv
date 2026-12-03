@@ -84,6 +84,7 @@ endmodule
 module control (
   input logic valid_in, clk, reset, yumi_in,
   input logic [31:0] P,
+  input logic [31:0] shifter,
   output logic loadregs, shiftregs, valid_out, ready
 );
   
@@ -105,7 +106,8 @@ module control (
   // update state
   always_comb begin
     case (ps)
-      s_idle: ns = valid_in ? s_shift : s_idle;
+      // A shift amount of 0 needs no shift cycles: go straight to done
+      s_idle: ns = valid_in ? ((shifter[4:0] == 5'd0) ? s_done : s_shift) : s_idle;
       s_shift: ns = (P == 32'd1) ? s_done : s_shift;
       s_done: ns = yumi_in ? s_idle : s_done;
       default: ns = s_idle;
