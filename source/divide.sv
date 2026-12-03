@@ -15,6 +15,10 @@ module divide (
 );
   logic a_lt_b, loadregs, pass1, pass2, signadj, div, a_lt_b_reg;
   logic [31:0] P, quotient, remainder, result;
+  // Division by zero is defined by the ISA (no trap): quotient = all ones,
+  // remainder = dividend. Captured at issue and selected at the output.
+  logic div_by_zero_reg;
+  logic [31:0] dividend_reg;
   logic [3:0] curr_rob;
   // register operand msb's
   logic sor_msb, end_msb;
@@ -31,7 +35,8 @@ module divide (
   control_dv divide_cu(.*);
 
   // If a < b, switch derived remainder and quotient. Remainder should be a and quotient should be 0
-  assign result = (div & ~a_lt_b_reg) | (~div & a_lt_b_reg) ? quotient : remainder;
+  assign result = div_by_zero_reg ? (div ? 32'hFFFF_FFFF : dividend_reg)
+                : (div & ~a_lt_b_reg) | (~div & a_lt_b_reg) ? quotient : remainder;
 
   assign out.dest_ROB_entry = curr_rob;
   assign out.result = result;
@@ -46,18 +51,24 @@ module divide (
           sor_msb <= 0;
           end_msb <= 0;
           a_lt_b_reg <= 0;
+          div_by_zero_reg <= 0;
+          dividend_reg <= '0;
       end else if (valid_in) begin
           curr_rob <= rs_rob_entry;
           div <= ALUop[0];
           sor_msb <= divisor[31];
           end_msb <= dividend[31];
           a_lt_b_reg <= a_lt_b;
+          div_by_zero_reg <= (divisor == 32'd0);
+          dividend_reg <= dividend;
       end else if (yumi_in) begin
           curr_rob <= 4'b0;
           div <= 0;
           sor_msb <= 0;
           end_msb <= 0;
           a_lt_b_reg <= 0;
+          div_by_zero_reg <= 0;
+          dividend_reg <= '0;
       end
 end
 
