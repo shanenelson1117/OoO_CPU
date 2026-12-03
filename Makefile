@@ -15,9 +15,11 @@ RTL_SRCS     := $(wildcard $(RTL_DIR)/*.sv)
 TB_SRC       := $(SIM_DIR)/testbench.cc
 
 # The baseline core does not lint cleanly; these warnings are suppressed for
-# the build. `make lint` shows everything.
+# the build. `make lint` shows everything. UNOPTFLAT is a known false loop:
+# fetch's pipe_in struct feeds new_pc, whose output feeds a different field of
+# the same struct (older Verilator versions report it).
 NOWARN := -Wno-DECLFILENAME -Wno-TIMESCALEMOD -Wno-UNUSEDSIGNAL -Wno-UNDRIVEN \
-          -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-VARHIDDEN
+          -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-VARHIDDEN -Wno-UNOPTFLAT
 
 VFLAGS := --cc --exe --build -j $(JOBS) -O3 -Wall $(NOWARN) \
           -I$(RTL_DIR) --top-module $(TOP) -Mdir $(BUILD_DIR)

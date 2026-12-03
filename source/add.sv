@@ -19,6 +19,7 @@ module add (  // adder FSM
     logic b_inter, b_taken;
 		logic load_step1, bne, beq, blt, bge, bltu, bgeu;
     logic [3:0] curr_rob;
+    logic [31:0] result_q; // registered result; out is driven only by assigns
 
 		assign ALUop1 = ALUop[2]; // subtraction signal
 
@@ -47,7 +48,7 @@ module add (  // adder FSM
             ready <= 1;
 						load_step1 <= 0;
         end else if (valid_in) begin
-            out.result <= result;
+            result_q <= result;
             valid_out <= 1;
             b_taken <= b_inter;
             curr_rob <= rs_rob_entry; 
@@ -83,6 +84,7 @@ module add (  // adder FSM
 		end
 	end
 
+		assign out.result = result_q;
 		assign out.load_step1 = load_step1;
     assign out.dest_ROB_entry = curr_rob;
     assign out.branch_result = b_taken;

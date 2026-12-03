@@ -67,15 +67,29 @@ module datamem (
 	logic [31:0] mem_wr_data;
 	logic        mem_wr_en;
 `endif
-	integer j;
-	always_ff @(posedge clk) begin
-		if (write_enable)
-			for(j=0; j<xfer_size; j++)
-				mem[aligned_address + j] <= write_data[8*j+7 -: 8];
+	// Byte writes are unrolled: older Verilator versions reject non-blocking
+	// array writes inside for loops (BLKLOOPINIT).
 `ifdef VERILATOR
-		if (mem_wr_en)
-			for(j=0; j<4; j++)
-				mem[{mem_wr_addr[29:0], 2'b00} + j] <= mem_wr_data[8*j+7 -: 8];
+	logic [31:0] backdoor_address;
+	assign backdoor_address = {mem_wr_addr[29:0], 2'b00};
+`endif
+	always_ff @(posedge clk) begin
+		if (write_enable) begin
+			mem[aligned_address] <= write_data[7:0];
+			if (xfer_size >= 2)
+				mem[aligned_address + 1] <= write_data[15:8];
+			if (xfer_size >= 4) begin
+				mem[aligned_address + 2] <= write_data[23:16];
+				mem[aligned_address + 3] <= write_data[31:24];
+			end
+		end
+`ifdef VERILATOR
+		if (mem_wr_en) begin
+			mem[backdoor_address]     <= mem_wr_data[7:0];
+			mem[backdoor_address + 1] <= mem_wr_data[15:8];
+			mem[backdoor_address + 2] <= mem_wr_data[23:16];
+			mem[backdoor_address + 3] <= mem_wr_data[31:24];
+		end
 `endif
 	end
 endmodule
