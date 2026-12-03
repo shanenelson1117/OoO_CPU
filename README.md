@@ -11,10 +11,20 @@ OoO_CPU is an Out-of-Order processor implementing the RISCVIM ISA. The design le
 * ```source/```: All modules used by the top level module.
 * ```design-docs/```: Documents laying out choices made and tradeoffs faced for recent additions to OoO_CPU.
 * ```test/```: All resources used for testing the CPU, including testbenches and various tests and benchmarks. SEE ```test/README.md``` for more info on testing structure.
-## Building OoO_CPU
-To build the cpu run ```make build-no-warn``` this builds the verilator files and strips unnecessary warnings that prevent the build from succeeding. The output files will be in ```obj_dir/``` .
-### Diff Testing vs. Spike
-Script to be created later...
+## Building and testing OoO_CPU
+Requires Verilator 5, a RISC-V GCC (`riscv64-unknown-elf-gcc` by default; set `RISCV_PREFIX` to change it) and Python 3.
+
+| Command | What it does |
+|---|---|
+| `make` | Builds the Verilator simulator `obj_dir/Vcore` |
+| `make test` | Builds the `rv32ui`/`rv32um` riscv-tests and runs them, failing on any regression against `test/baseline.txt` |
+| `make run ELF=<elf>` | Runs one program and writes a commit trace to `trace.txt` |
+| `make lint` | Lints with every Verilator warning enabled |
+
+See `test/README.md` for details.
+
+### Current results
+44 of 50 `rv32ui-p`/`rv32um-p` tests pass. The expected failures are MULHSU, MULHU, DIVU and REM (not implemented), misaligned accesses (`ma_data`, needs traps) and `fence_i` (instruction and data memory are separate copies).
 
 ## Future Work
 * Support for `ecall` and `ebreak` via the `zicsr` extension.

@@ -1,0 +1,27 @@
+name: regression
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  riscv-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Verilator and RISC-V toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator gcc-riscv64-unknown-elf
+
+      - name: Build simulator
+        run: make build
+
+      - name: Build riscv-tests
+        run: make riscv-tests
+
+      - name: Run regression against baseline
+        run: make test

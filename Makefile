@@ -1,52 +1,74 @@
 # ========================
-# User configuration
+# Configuration
 # ========================
-TOP        := core
-RTL_DIR    := source
-SIM_DIR    := test
-BUILD_DIR  := obj_dir
+TOP          := core
+RTL_DIR      := source
+SIM_DIR      := test
+BUILD_DIR    := obj_dir
+TESTS_DIR    := build/riscv-tests
 
-CXX        := g++
-CXXFLAGS   := -O3 -std=c++17
+VERILATOR    := verilator
+RISCV_PREFIX ?= riscv64-unknown-elf-
+JOBS         ?= $(shell getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 
-VERILATOR  := verilator
-VFLAGS     := -Wall --cc --exe --trace \
-              -I$(RTL_DIR) \
-              -O3
+RTL_SRCS     := $(wildcard $(RTL_DIR)/*.sv)
+TB_SRC       := $(SIM_DIR)/testbench.cc
 
-NOWARNFLAGS := -Wall --cc --exe --trace \
-              -I$(RTL_DIR) \
-              -O3 \
-    					-Wno-DECLFILENAME -Wno-TIMESCALEMOD -Wno-UNUSEDSIGNAL -Wno-UNDRIVEN -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC
+# The baseline core does not lint cleanly; these warnings are suppressed for
+# the build. `make lint` shows everything.
+NOWARN := -Wno-DECLFILENAME -Wno-TIMESCALEMOD -Wno-UNUSEDSIGNAL -Wno-UNDRIVEN \
+          -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-VARHIDDEN
 
+VFLAGS := --cc --exe --build -j $(JOBS) -O3 -Wall $(NOWARN) \
+          -I$(RTL_DIR) --top-module $(TOP) -Mdir $(BUILD_DIR)
 
-RTL_SRCS   := $(wildcard $(RTL_DIR)/*.sv)
-TB_SRC     := $(SIM_DIR)/testbench.cc
+RISCV_TESTS_SRC := $(abspath $(SIM_DIR)/riscv-tests)
 
 # ========================
 # Targets
 # ========================
+.PHONY: all build lint riscv-tests test update-baseline run clean
 
 all: build
 
-build:
-	$(VERILATOR) $(VFLAGS) \
-		--top-module $(TOP) \
-		$(RTL_SRCS) \
-		$(TB_SRC)
-	$(MAKE) -C $(BUILD_DIR) -f V$(TOP).mk -j
+## Build the Verilator simulator: obj_dir/Vcore
+build: $(BUILD_DIR)/V$(TOP)
 
-build-no-warn:
-	$(VERILATOR) $(NOWARNFLAGS) \
-		--top-module $(TOP) \
-		$(RTL_SRCS) \
-		$(TB_SRC)
-	$(MAKE) -C $(BUILD_DIR) -f V$(TOP).mk -j
+$(BUILD_DIR)/V$(TOP): $(RTL_SRCS) $(TB_SRC)
+	$(VERILATOR) $(VFLAGS) $(RTL_SRCS) $(TB_SRC)
 
+## Lint with every warning enabled (informational; the baseline is not clean)
+lint:
+	$(VERILATOR) --lint-only -Wall -I$(RTL_DIR) --top-module $(TOP) $(RTL_SRCS) || true
+
+## Build the -p- variants of the rv32ui and rv32um tests out of tree, into build/riscv-tests
+TEST_SUITES ?= rv32ui rv32um
+riscv-tests: $(TESTS_DIR)/.built
+
+$(TESTS_DIR)/.built:
+	@test -f $(RISCV_TESTS_SRC)/env/p/riscv_test.h || \
+		git submodule update --init --recursive $(SIM_DIR)/riscv-tests
+	mkdir -p $(TESTS_DIR)
+	$(MAKE) -C $(TESTS_DIR) -f $(abspath $(SIM_DIR)/riscv-tests.mk) \
+		src_dir=$(RISCV_TESTS_SRC)/isa XLEN=32 RISCV_PREFIX=$(RISCV_PREFIX) \
+		SUITES="$(TEST_SUITES)" -j $(JOBS) p-tests
+	touch $@
+
+## Run the regression and compare against test/baseline.txt
+test: build riscv-tests
+	python3 $(SIM_DIR)/run_tests.py --sim $(BUILD_DIR)/V$(TOP) --tests $(TESTS_DIR) \
+		--baseline $(SIM_DIR)/baseline.txt --jobs $(JOBS)
+
+## Re-record test/baseline.txt from the current results
+update-baseline: build riscv-tests
+	python3 $(SIM_DIR)/run_tests.py --sim $(BUILD_DIR)/V$(TOP) --tests $(TESTS_DIR) \
+		--baseline $(SIM_DIR)/baseline.txt --jobs $(JOBS) --update-baseline
+
+## Run one ELF with a commit trace: make run ELF=path/to/elf [TRACE=trace.txt]
+TRACE ?= trace.txt
 run: build
-	./$(BUILD_DIR)/V$(TOP)
+	@test -n "$(ELF)" || (echo "usage: make run ELF=path/to/elf [TRACE=file]" && exit 1)
+	./$(BUILD_DIR)/V$(TOP) $(ELF) --trace $(TRACE) --verbose
 
 clean:
-	rm -rf $(BUILD_DIR) $(SIM_DIR)/*.txt $(SIM_DIR)/*.res
-
-.PHONY: all build run clean
+	rm -rf $(BUILD_DIR) build trace.txt
