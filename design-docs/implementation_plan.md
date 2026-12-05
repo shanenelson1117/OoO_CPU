@@ -265,6 +265,8 @@ The kill/resolve logic is the most bug-prone code in the core. With these blocks
 
 Each phase ends with something that runs and passes a defined set of tests. Don't start a phase until the previous phase's exit criteria pass in CI.
 
+The phases are broken into smaller pieces of work in [assignments/](assignments/README.md).
+
 ### Phase 0: Infrastructure (on the old core) — done
 - `main` restored to the pre-CSR core (`fb2e633`); the CSR work is on the `csr-wip` branch.
 - Bugs fixed in the baseline: shifter hang on a shift amount of 0, JALR immediate not sign-extended, data memory not mapped at `0x8000_0000` / not loaded, division by zero.
@@ -281,7 +283,7 @@ Each phase ends with something that runs and passes a defined set of tests. Don'
 - **Exit:** all blocks pass their unit tests; the testbench builds against a stub core.
 
 ### Phase 2: Minimal out-of-order core
-- Simple fetch (sequential, predict not-taken, one instruction per cycle) from an ideal 1-cycle memory.
+- Simple fetch (sequential, predict not-taken, one instruction per cycle) from an ideal 1-cycle memory, through a one-instruction-per-block FTQ so the back end reads PCs from the FTQ from the start.
 - Decode → rename (RAT, free list, busy table) → IQ → ALU/branch units → PRF/bypass → ROB → commit.
 - Branches recover at commit (full flush). Loads and stores execute in order at the ROB head against the ideal memory.
 - **Exit:** `rv32ui-p-*` pass in co-simulation; back-to-back dependent ALU ops run 1 per cycle (check in Konata).
