@@ -26,10 +26,18 @@ VFLAGS := --cc --exe --build -j $(JOBS) -O3 -Wall $(NOWARN) \
 
 RISCV_TESTS_SRC := $(abspath $(SIM_DIR)/riscv-tests)
 
+# v2 core (rtl/). Packages must be compiled in dependency order, so they're listed
+# explicitly; every other .sv under rtl/ follows. Once rtl/ has a top module, add
+# --top-module to V2_LINT_FLAGS.
+V2_DIR        := rtl
+V2_PKGS       := $(addprefix $(V2_DIR)/pkg/,core_cfg_pkg.sv isa_pkg.sv uarch_pkg.sv decode_pkg.sv)
+V2_SRCS       := $(V2_PKGS) $(filter-out $(V2_PKGS),$(shell find $(V2_DIR) -name '*.sv' 2>/dev/null | sort))
+V2_LINT_FLAGS := --lint-only -Wall
+
 # ========================
 # Targets
 # ========================
-.PHONY: all build lint riscv-tests test update-baseline run clean
+.PHONY: all build lint lint-v2 riscv-tests test update-baseline run clean
 
 all: build
 
@@ -42,6 +50,10 @@ $(BUILD_DIR)/V$(TOP): $(RTL_SRCS) $(TB_SRC)
 ## Lint with every warning enabled (informational; the baseline is not clean)
 lint:
 	$(VERILATOR) --lint-only -Wall -I$(RTL_DIR) --top-module $(TOP) $(RTL_SRCS) || true
+
+## Lint the v2 RTL with every warning enabled; fails on any warning (CI runs this)
+lint-v2:
+	$(VERILATOR) $(V2_LINT_FLAGS) $(V2_SRCS)
 
 ## Build the -p- variants of the rv32ui and rv32um tests out of tree, into build/riscv-tests
 TEST_SUITES ?= rv32ui rv32um

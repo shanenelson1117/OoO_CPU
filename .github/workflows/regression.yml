@@ -5,6 +5,19 @@ on:
   pull_request:
 
 jobs:
+  lint-v2:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Verilator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y verilator
+
+      - name: Lint the v2 RTL
+        run: make lint-v2
+
   riscv-tests:
     runs-on: ubuntu-24.04
     steps:
