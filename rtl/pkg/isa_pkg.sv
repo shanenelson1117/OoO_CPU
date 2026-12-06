@@ -215,6 +215,13 @@ package isa_pkg;
     IRQ_M_EXT   = 4'd11   // machine external interrupt (PLIC)
   } irq_cause_e;
 
+  // Privilege levels (mstatus.MPP encoding; 2 is reserved)
+  typedef enum logic [1:0] {
+    PRIV_U = 2'd0,
+    PRIV_S = 2'd1,
+    PRIV_M = 2'd3
+  } priv_e;
+
   // When one instruction has several exceptions, the spec says which is taken
   // (privileged spec, synchronous exception priority table; highest first):
   //   1. fetch: the first page fault or access fault met while translating

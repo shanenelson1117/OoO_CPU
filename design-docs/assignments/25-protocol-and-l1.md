@@ -2,6 +2,8 @@
 
 **Phase:** 7 · **Depends on:** A24 · **Size:** L
 
+> **Already decided** ([decisions.md](../decisions.md)) §8: shape the L1D ↔ L2 protocol like TileLink-C now (channel B tied off, grant exactly what was asked, GrantAck race rule, source IDs). This replaces design question 1's "B, C and E reserved": define them now.
+
 ## Goal
 Replace the ideal ports with the real memory protocol and simple blocking L1I and L1D caches.
 

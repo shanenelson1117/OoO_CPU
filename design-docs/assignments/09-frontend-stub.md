@@ -2,6 +2,8 @@
 
 **Phase:** 2 · **Depends on:** A03, A05 · **Size:** M
 
+> **Already decided** ([decisions.md](../decisions.md)) §2: fetch packets with a valid mask, a fetch buffer before decode (raw instructions, not micro-ops), backpressure through the fetch buffer and FTQ. Add `FETCH_WIDTH`/`DECODE_WIDTH` to `core_cfg_pkg`, even at 1.
+
 ## Goal
 A deliberately simple front end with the final interface: a fetch target queue whose blocks hold one instruction, sequential fetch predicting not-taken, an instruction buffer and the decode stage. The back end reads PCs from the FTQ from day one, so the real front end (A34) drops in without back-end changes.
 

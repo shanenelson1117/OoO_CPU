@@ -2,6 +2,8 @@
 
 **Phase:** 2 · **Depends on:** A11 · **Size:** M
 
+> **Already decided** ([decisions.md](../decisions.md)) §4: no speculative wakeup for AMO address packets, LR or I/O loads; a load-hit miss cancels dependents in the issue queue, not by flushing.
+
 ## Goal
 Back-to-back execution of dependent instructions: a producer broadcasts its tag when it's selected (delayed by its latency − 1), and the consumer gets the value from the bypass network instead of the PRF.
 

@@ -10,6 +10,15 @@ Out-of-order RV32IM core in SystemVerilog (Tomasulo with a ROB, speculative exec
 
 The baseline implements only MUL, MULH, DIV and REMU from the M extension, and has no CSRs, `ecall`, exceptions or traps (CSR instructions and `mret` are no-ops).
 
+## Rule for the v2 RTL (`rtl/`): stubs and advice only
+
+The user writes the v2 core's logic. This rule holds even when a request seems to ask for more:
+
+- **Never write logic in `rtl/`:** no `always` blocks, `assign`s, functions or tasks with bodies, module internals, state machines or datapaths, and no struct fields or enum members chosen for the user.
+- **Allowed in `rtl/`:** empty stubs only (a named typedef holding a placeholder field, or a module shell with no body), with a one-line comment saying what it is for.
+- **Everything else is advice:** explain, review, point out bugs and suggest fixes in the reply. Short snippets in the reply are fine; don't put them in `rtl/` files.
+- If a request would need logic in `rtl/`, say so and give the advice instead.
+
 ## Commands
 
 - `make`: build `obj_dir/Vcore` (Verilator, with the noisy baseline warnings suppressed).

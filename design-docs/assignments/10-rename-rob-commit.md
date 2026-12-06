@@ -2,6 +2,8 @@
 
 **Phase:** 2 · **Depends on:** A02, A07, A09 · **Size:** L
 
+> **Already decided** ([decisions.md](../decisions.md)) §2–§3 and §5: dispatch splits `uop_t` into `iq_entry_t`/`rob_entry_t`; dispatch computes `wait_head`/`drain_sb`/`flush_after_commit`; stores split into address and data packets (call `addr_packet` first, then `data_packet`) even while they execute at the head; tie `sb_empty` to 1.
+
 ## Goal
 The whole renaming machinery, with scheduling made as simple as possible: the IQ issues only its oldest entry. This isolates the bookkeeping (RAT, free list, busy table, `stale_pdst`, architectural RAT, flush) from the timing problems that come in A11 and A12.
 

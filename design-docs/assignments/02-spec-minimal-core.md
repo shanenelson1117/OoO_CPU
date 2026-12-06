@@ -2,6 +2,8 @@
 
 **Phase:** 1 · **Depends on:** A01 · **Size:** M
 
+> **Already decided** ([decisions.md](../decisions.md)) §2–§4: rename once per instruction, x0 not renamed, how the architectural RAT works, comparing within a rename group (question 1), the same-cycle wakeup race (question 4), register read after issue, the issue-queue entry split from `uop_t`. Use them as your answers, and spend the effort on the hand simulation.
+
 ## Goal
 Specify the Phase 2 core: decode, rename, dispatch, a non-data-capture issue queue, execute with a PRF and bypass, and in-order commit with full flush at commit. No checkpoints, no CSRs, loads and stores at the ROB head. Output: `design-docs/spec/minimal-core.md`.
 

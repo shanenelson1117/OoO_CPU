@@ -15,7 +15,6 @@ package uarch_pkg;
   typedef logic [PREG_WIDTH - 1:0] preg_t;
   typedef logic [BR_TAG_WIDTH - 1:0] br_tag_t;
   typedef logic [BR_MASK_WIDTH -1:0] br_mask_t;
-  typedef logic [ROB_IDX_WIDTH - 1:0] rob_idx_t;
   typedef logic [XLEN - 1:0] vaddr_t;
   typedef logic [XLEN_WIDTH - 1:0] reg_t;
   typedef logic [XLEN - 1:0] imm_t;
@@ -29,6 +28,28 @@ package uarch_pkg;
     addr_kind_e kind;
     paddr_t     addr;     // 34 bits; a virtual address uses addr[31:0], zero-extended
   } lsq_addr_t;
+
+  typedef struct packed {
+    logic [ROB_IDX_WIDTH - 1:0] idx;
+    logic wrap;
+  } rob_idx_t;
+
+  // LQ/SQ positions carry a wrap bit too: ages are compared (sq_idx snapshots,
+  // oldest-offender search, the AMO oldest check).
+  typedef struct packed {
+    logic [LQ_IDX_WIDTH - 1:0] idx;
+    logic wrap;
+  } lq_idx_t;
+
+  typedef struct packed {
+    logic [SQ_IDX_WIDTH - 1:0] idx;
+    logic wrap;
+  } sq_idx_t;
+
+  typedef logic [MSHR_WIDTH - 1:0]      mshr_id_t;
+  typedef logic [LINE_ADDR_WIDTH - 1:0] line_addr_t;   // physical line address (paddr without the offset)
+  typedef logic [XLEN - 1:0]            data_t;
+  typedef logic [XLEN/8 - 1:0]          byte_mask_t;
 
   // Enums
   typedef enum logic [2:0] {
@@ -210,7 +231,6 @@ package uarch_pkg;
     preg_t pdst;
     // entry into rob
     rob_idx_t rob_idx;
-    logic rob_wrap;
   } dst_t;
 
   /* Exception tracking. Can be sourced from fetch (misaligned fetch, access fault, page fault),
@@ -247,6 +267,140 @@ package uarch_pkg;
   /* --------------------------------
     BUSES AND THEIR FIELDS
   ---------------------------------- */
+
+  // Stubs only: one per bus that is wider than a single signal. A packed
+  // struct can't be empty, so each holds a placeholder until its fields are
+  // specified (A01 and the spec for the assignment that builds it).
+
+  // ---- Front end ----
+
+  // BPU -> FTQ: a predicted fetch target
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } bpu_pred_t;
+
+  // FTQ -> fetch: fetch this target, or its next chunk
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } fetch_req_t;
+
+  // fetch -> fetch buffer: FETCH_WIDTH instructions
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } fetch_pkt_t;
+
+  // predecode / branch unit / commit -> FTQ and BPU: restart fetch
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } fe_redirect_t;
+
+  // RR / ROB head -> FTQ: read an instruction's pc
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } ftq_pc_req_t;
+
+  // ---- Execute and writeback ----
+
+  // IQ select -> RR
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } issue_pkt_t;
+
+  // RR -> FU: the op with its operands
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } exec_pkt_t;
+
+  // the single writeback/wakeup bus (decisions §4); declare as writeback_t wb [WB_PORTS]
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } writeback_t;
+
+  // ALU -> LQ/SQ: a memory packet's address or data (decisions §6)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } lsq_bus_t;
+
+  // branch unit -> ROB, FTQ, checkpoints, BPU
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } br_update_t;
+
+  // branch unit -> every structure holding in-flight ops (P3)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } br_kill_t;
+
+  // ---- LSU (decisions §6) ----
+
+  // each M2 and the snoop CAM -> ROB: exceptions and replays
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } lsq_rob_t;
+
+  // store/AMO M2 -> LQ: violation search
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } st_search_t;
+
+  // L1D -> event FIFO -> LQ CAM: a line this core lost
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } line_event_t;
+
+  // MSHR -> LQ: a fill finished
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } fill_wake_t;
+
+  // SQ -> LQ: a store's data arrived or it drained
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } sq_wake_t;
+
+  // ---- Commit, control and privilege ----
+
+  // ROB -> architectural RAT, free list, LQ/SQ, FTQ, trace; declare as commit_t commit [COMMIT_WIDTH]
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } commit_t;
+
+  // ROB -> everything: discard speculative state
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } commit_flush_t;
+
+  // commit -> CSR file and front end: take a trap (P5)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } trap_t;
+
+  // CSR unit -> CSR file (P5)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } csr_req_t;
+
+  // CSR file -> MMU, fetch, LSU: privilege and translation state (P5, P9)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } priv_state_t;
+
+  // commit -> TLBs and front end: sfence.vma (P9)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } sfence_t;
+
+  // ---- Observability ----
+
+  // commit -> testbench: one retired instruction (RVFI-like)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } commit_trace_t;
+
+  // every stage -> testbench: Konata events (A08)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } pipe_event_t;
 
   /* --------------------------------
     MEMORY PACKET HELPERS (dispatch)

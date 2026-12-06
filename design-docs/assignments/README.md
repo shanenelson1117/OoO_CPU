@@ -2,6 +2,12 @@
 
 The v2 rewrite broken into pieces you can pick up one at a time. Each one is sized to finish in one sitting or a few, and ends with something that passes a check. They follow the phases of [implementation_plan.md](../implementation_plan.md) and the stages in [pipeline_layout.md](../pipeline_layout.md).
 
+## Where you are
+
+- **Done:** the packages and the decoder (`rtl/pkg/`, committed in `3fab6e9`), `make lint-v2` (clean, and run in CI), and the memory-packet helpers (`addr_packet`, `data_packet`).
+- **Next:** finish A03 (the decode test), then write the A01 spec from the packages, then A02.
+- **Decided ahead of time:** the design review settled a lot of later-phase design (LSU, AMOs, fences, coherence readiness, Sv32). It's recorded in [decisions.md](../decisions.md). The assignments it affects say so at the top; read that section before their design questions.
+
 ## How to use them
 
 - Do them in order within a phase. Across phases, follow the **Depends on** line: a few can run in parallel (for example the testbench work in Phase 1 alongside the building blocks).
@@ -18,7 +24,7 @@ Keep the baseline (`source/`, `test/`) building and passing until the v2 core pa
 
 | Path | Contents |
 |---|---|
-| `rtl/pkg/` | `core_cfg_pkg`, `isa_pkg`, `uarch_pkg`, `mem_pkg` |
+| `rtl/pkg/` | `core_cfg_pkg`, `isa_pkg`, `uarch_pkg`, `mem_pkg`, `decode_pkg` (exist; the bus types are stubs) |
 | `rtl/common/` | Reusable blocks: FIFO, skid buffer, `pipe_reg`, arbiters, `killable_queue`, CAM |
 | `rtl/core/` | Front end, rename, issue, execute, LSU, commit |
 | `rtl/mem/` | Caches, TLBs, page-table walker |
@@ -30,9 +36,9 @@ Keep the baseline (`source/`, `test/`) building and passing until the v2 core pa
 
 | # | Assignment | Phase | Depends on | Size | Done |
 |---|---|---|---|---|---|
-| 01 | [Spec: global types and the core boundary](01-spec-global-types.md) | 1 | – | M | ☐ |
+| 01 | [Spec: global types and the core boundary](01-spec-global-types.md) | 1 | – | M | ◐ types done, spec doc to write |
 | 02 | [Spec: the minimal core (rename, issue, commit)](02-spec-minimal-core.md) | 1 | 01 | M | ☐ |
-| 03 | [Packages and the decoder](03-packages-and-decode.md) | 1 | 01 | M | ☐ |
+| 03 | [Packages and the decoder](03-packages-and-decode.md) | 1 | 01 | M | ◐ decode test left |
 | 04 | [Basic blocks and cocotb](04-basic-blocks.md) | 1 | 03 | M | ☐ |
 | 05 | [Killable queue and CAM](05-killable-queue-and-cam.md) | 1 | 04 | M | ☐ |
 | 06 | [Testbench v2 and a reference core](06-testbench-v2.md) | 1 | 03 | L | ☐ |

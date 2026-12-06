@@ -2,6 +2,10 @@
 
 **Phase:** 1 · **Depends on:** A01 · **Size:** M
 
+## Progress
+- **Done:** all four packages, `decode_pkg::decode(inst, b_type)` (in its own package rather than `isa_pkg`), the memory-packet helpers (`needs_addr_packet`, `addr_packet`, `data_packet` in `uarch_pkg`), and `make lint-v2`, which is clean and runs in CI. Design questions 1–3 are answered. The conventions are listed in [decisions.md](../decisions.md) §1.
+- **Left:** the decode unit test (the second "Done when" item). So far decode has only been checked by hand against about 30 encodings, which found five bugs; the full ELF sweep is what this assignment requires. Also still to add: `is_killed`/`update_mask` helpers (they can wait for A15).
+
 ## Goal
 Turn the A01 types into SystemVerilog packages, write decode as a pure function, and set up the v2 build.
 

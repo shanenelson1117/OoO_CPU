@@ -30,7 +30,7 @@ RISCV_TESTS_SRC := $(abspath $(SIM_DIR)/riscv-tests)
 # explicitly; every other .sv under rtl/ follows. Once rtl/ has a top module, add
 # --top-module to V2_LINT_FLAGS.
 V2_DIR        := rtl
-V2_PKGS       := $(addprefix $(V2_DIR)/pkg/,core_cfg_pkg.sv isa_pkg.sv uarch_pkg.sv decode_pkg.sv)
+V2_PKGS       := $(addprefix $(V2_DIR)/pkg/,core_cfg_pkg.sv isa_pkg.sv uarch_pkg.sv mem_pkg.sv decode_pkg.sv)
 V2_SRCS       := $(V2_PKGS) $(filter-out $(V2_PKGS),$(shell find $(V2_DIR) -name '*.sv' 2>/dev/null | sort))
 V2_LINT_FLAGS := --lint-only -Wall
 

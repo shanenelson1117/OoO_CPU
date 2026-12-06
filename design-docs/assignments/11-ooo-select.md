@@ -2,6 +2,8 @@
 
 **Phase:** 2 · **Depends on:** A10, A08 · **Size:** M
 
+> **Already decided** ([decisions.md](../decisions.md)) §4: variable-latency producers broadcast only when their result wins the writeback bus.
+
 ## Goal
 Let any ready IQ entry issue, oldest first. A producer wakes its consumers when it writes back, so a dependent instruction issues the cycle after; there's no bypass timing to get wrong yet.
 

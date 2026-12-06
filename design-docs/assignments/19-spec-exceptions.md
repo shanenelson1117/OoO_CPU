@@ -2,6 +2,8 @@
 
 **Phase:** 5 · **Depends on:** A18 · **Size:** M
 
+> **Already decided** ([decisions.md](../decisions.md)) §1 and §5: cause codes already exist (`isa_pkg::excp_type_e`, `irq_cause_e`, priority comment); `replay` is separate from `flush_after_commit`; ecall's cause is set at the head; where each `tval` comes from (so it can leave the micro-op); the `wait_head`/`drain_sb` lists.
+
 ## Goal
 Specify precise exceptions, M-mode CSRs and trap entry and return. Output: an update to your spec.
 

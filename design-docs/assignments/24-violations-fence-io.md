@@ -2,6 +2,8 @@
 
 **Phase:** 6 · **Depends on:** A23 · **Size:** M
 
+> **Already decided** ([decisions.md](../decisions.md)) §6 (ordering): replay the *oldest* younger load whose bytes overlap; fences commit when `sb_empty`; I/O loads wait for `sb_empty` at the head.
+
 ## Build
 - Violation detection and recovery.
 - FENCE.

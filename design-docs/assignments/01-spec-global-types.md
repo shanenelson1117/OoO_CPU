@@ -2,6 +2,11 @@
 
 **Phase:** 1 · **Depends on:** – · **Size:** M
 
+## Progress
+You wrote the types before the document, so this assignment is now mostly writing them up and filling the gaps.
+- **Done in code:** sizes and widths (`core_cfg_pkg`), `uop_t` and its sub-structs, the op enums and the operand selects (`uarch_pkg`). Question 1 (sizes) and question 4 (the micro-op) have answers in the packages. Questions 2, 3 and the x0 pitfall are settled in [decisions.md](../decisions.md) §1, §3 and §6 (PRF sizing, a wrap bit on the ROB index, x0 not renamed).
+- **Still to do:** questions 5–7 (buses, boundary ports, observability), the per-structure entry types (`iq_entry_t`, `rob_entry_t`, LQ/SQ entries; see decisions §2), and `global.md` itself, including a producer/consumer table for each `uop_t` field. Drop any field with no consumer, `spec.taken` first.
+
 ## Goal
 Write the part of the spec that every other part depends on: structure sizes, tag types, the micro-op, the broadcast buses, and the ports between the core and the C++ testbench. Output: `design-docs/spec/global.md`.
 
