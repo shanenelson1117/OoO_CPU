@@ -18,6 +18,7 @@ package uarch_pkg;
   typedef logic [XLEN - 1:0] vaddr_t;
   typedef logic [XLEN_WIDTH - 1:0] reg_t;
   typedef logic [XLEN - 1:0] imm_t;
+  typedef logic [XLEN - 1:0] data_t;
   typedef logic [PHYS_ADDR_WIDTH - 1:0] paddr_t;
 
   typedef enum logic { ADDR_VIRT, ADDR_PHYS } addr_kind_e;
@@ -265,6 +266,30 @@ package uarch_pkg;
 
 
   /* --------------------------------
+    STRUCTURE ENTRIES (written at dispatch from uop_t; decisions §2)
+  ---------------------------------- */
+
+  // issue queue entry: tags and what RR needs, no architectural registers
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } iq_entry_t;
+
+  // ROB entry: what commit needs
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } rob_entry_t;
+
+  // load queue entry: address, state, age (decisions §6)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } lq_entry_t;
+
+  // store queue entry: address, data, committed (decisions §6)
+  typedef struct packed {
+    logic todo;  // TODO: fields
+  } sq_entry_t;
+
+  /* --------------------------------
     BUSES AND THEIR FIELDS
   ---------------------------------- */
 
@@ -313,7 +338,8 @@ package uarch_pkg;
 
   // the single writeback/wakeup bus (decisions §4); declare as writeback_t wb [WB_PORTS]
   typedef struct packed {
-    logic todo;  // TODO: fields
+    logic valid;
+
   } writeback_t;
 
   // ALU -> LQ/SQ: a memory packet's address or data (decisions §6)
