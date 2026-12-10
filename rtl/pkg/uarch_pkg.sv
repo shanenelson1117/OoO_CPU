@@ -10,16 +10,20 @@ package uarch_pkg;
   /* verilator lint_off UNUSEDSIGNAL */
 
   // Plain translations
-  typedef logic [FTQ_WIDTH - 1:0] ftq_idx_t;
-  typedef logic [FT_WIDTH - 1:0] ft_idx_t;
-  typedef logic [PREG_WIDTH - 1:0] preg_t;
-  typedef logic [BR_TAG_WIDTH - 1:0] br_tag_t;
-  typedef logic [BR_MASK_WIDTH -1:0] br_mask_t;
-  typedef logic [XLEN - 1:0] vaddr_t;
-  typedef logic [XLEN_WIDTH - 1:0] reg_t;
-  typedef logic [XLEN - 1:0] imm_t;
-  typedef logic [XLEN - 1:0] data_t;
+  typedef logic [FTQ_WIDTH - 1:0]       ftq_idx_t;
+  typedef logic [FT_WIDTH - 1:0]        ft_idx_t;
+  typedef logic [PREG_WIDTH - 1:0]      preg_t;
+  typedef logic [BR_TAG_WIDTH - 1:0]    br_tag_t;
+  typedef logic [BR_MASK_WIDTH -1:0]    br_mask_t;
+  typedef logic [XLEN - 1:0]            vaddr_t;
+  typedef logic [XLEN_WIDTH - 1:0]      reg_t;
+  typedef logic [XLEN - 1:0]            imm_t;
+  typedef logic [XLEN - 1:0]            data_t;
   typedef logic [PHYS_ADDR_WIDTH - 1:0] paddr_t;
+  typedef preg_t [XLEN - 1:0]           rat_t;     // packed: 32 x PREG_WIDTH bits
+  typedef logic [MSHR_WIDTH - 1:0]      mshr_id_t;
+  typedef logic [LINE_ADDR_WIDTH - 1:0] line_addr_t;   // physical line address (paddr without the offset)
+  typedef logic [XLEN/8 - 1:0]          byte_mask_t;
 
   typedef enum logic { ADDR_VIRT, ADDR_PHYS } addr_kind_e;
 
@@ -46,11 +50,6 @@ package uarch_pkg;
     logic [SQ_IDX_WIDTH - 1:0] idx;
     logic wrap;
   } sq_idx_t;
-
-  typedef logic [MSHR_WIDTH - 1:0]      mshr_id_t;
-  typedef logic [LINE_ADDR_WIDTH - 1:0] line_addr_t;   // physical line address (paddr without the offset)
-  typedef logic [XLEN - 1:0]            data_t;
-  typedef logic [XLEN/8 - 1:0]          byte_mask_t;
 
   // Enums
   typedef enum logic [2:0] {
@@ -338,8 +337,10 @@ package uarch_pkg;
 
   // the single writeback/wakeup bus (decisions §4); declare as writeback_t wb [WB_PORTS]
   typedef struct packed {
-    logic valid;
-
+    logic valid;        // Need a way to signify a default
+    data_t data;
+    preg_t pdst;        // Used to wakeup issue queued ops
+    rob_idx_t rob_idx;  // Used to mark an alu op complete in rob
   } writeback_t;
 
   // ALU -> LQ/SQ: a memory packet's address or data (decisions §6)
@@ -347,9 +348,19 @@ package uarch_pkg;
     logic todo;  // TODO: fields
   } lsq_bus_t;
 
-  // branch unit -> ROB, FTQ, checkpoints, BPU
+  // branch unit -> ROB, FTQ
   typedef struct packed {
-    logic todo;  // TODO: fields
+    logic valid;
+    rob_idx_t rob_idx;    // Used to access correct rob entry
+    logic mispredict;     // Used to mark rob entry as should flush
+    excp_t excp;          // Targets may be misalligned
+    ftq_idx_t ftq_idx;    // Used to access correct ftq entry
+    ft_idx_t offset;      // Need to only overwrite state if we are the oldest miss
+    logic taken;          // Used to train btb
+    /* If the branch is checkpointed we can resteer immediately, if not we have to wait
+    for a message from commit */
+    logic checkpointed;
+    vaddr_t next_pc;      // Overwrite addr in ftq entry with this conditionally
   } br_update_t;
 
   // branch unit -> every structure holding in-flight ops (P3)
